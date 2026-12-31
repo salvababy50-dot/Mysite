@@ -1,0 +1,310 @@
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Happy New Year, dear Popousa</title>
+    <style>
+        :root {
+            --cream: #fff6ec;
+            --blush: #f6d8d5;
+            --burgundy: #6e2330;
+            --wood-1: #7b5137;
+            --wood-2: #5b3823;
+            --ink: #3c241d;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            width: 100vw; height: 100vh;
+            overflow: hidden;
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+            background: linear-gradient(180deg, #3c241d 0%, #1e110c 100%);
+            color: var(--ink);
+            display: flex;
+            align-items: center; justify-content: center;
+            perspective: 1200px;
+            touch-action: none;
+        }
+
+        /* تأثير الورد */
+        .petals { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
+        .petal { position: absolute; top: -10vh; width: 25px; height: 15px; background: var(--blush); border-radius: 0 50% 0 50%; opacity: 0.8; }
+        @keyframes fall {
+            0% { transform: translate(0, -10vh) rotate(0deg); }
+            100% { transform: translateY(110vh) rotate(360deg); }
+        }
+
+        /* غلاف البداية */
+        .intro {
+            position: fixed; inset: 0; z-index: 50;
+            background: radial-gradient(circle at center, #6e2330 0%, #3c241d 100%);
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            color: var(--cream);
+            transition: opacity 0.8s ease, visibility 0.8s ease;
+        }
+        .intro.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+        .intro h1 { font-size: clamp(1.8rem, 4vw, 3.2rem); margin-bottom: 20px; text-shadow: 0 4px 15px rgba(0,0,0,0.3); }
+        .intro p { max-width: 420px; font-size: 1rem; opacity: 0.8; margin-bottom: 30px; text-align: center; line-height: 1.6; }
+        .open-btn {
+            padding: 14px 32px; border-radius: 9999px;
+            background: linear-gradient(135deg, #f7dad8 0%, #ecd2cb 100%);
+            color: var(--burgundy); font-weight: 700; cursor: pointer;
+            border: none; box-shadow: 0 12px 30px rgba(0,0,0,0.3);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .open-btn:hover { transform: translateY(-2px); box-shadow: 0 15px 35px rgba(0,0,0,0.4); }
+
+        /* الأضواء العلوية */
+        .lights { position: fixed; top: 0; left: 0; width: 100%; height: 100px; pointer-events: none; z-index: 5; }
+        .bulb { width: 10px; height: 10px; border-radius: 50%; background: #ffeaa7; position: absolute; box-shadow: 0 0 10px #ffeaa7; }
+
+        /* المسرح الأساسي */
+        .stage {
+            width: 100vw; height: 100vh; display: flex; align-items: center; justify-content: center;
+            padding: 20px;
+        }
+        .desk-container {
+            position: relative;
+            width: min(1008px, 92vw); height: min(600px, 75vh);
+            transform-style: preserve-3d;
+            will-change: transform;
+        }
+        .desk-surface {
+            position: absolute; width: 100%; height: 100%;
+            background: linear-gradient(180deg, #7b5137 0%, #5b3823 100%);
+            border-radius: 12px;
+            box-shadow: 0 30px 70px rgba(0,0,0,0.7);
+            transform: rotateX(12deg);
+        }
+        .desk-items {
+            position: relative; width: 100%; height: 100%;
+            display: flex; align-items: flex-end; justify-content: space-around;
+            padding: 40px; transform: rotateX(12deg) translateZ(20px);
+        }
+
+        /* الحاسوب المحمول */
+        .laptop {
+            position: relative; width: 32%; height: 35%;
+            display: flex; flex-direction: column; align-items: center;
+            transition: transform 0.3s ease;
+            cursor: pointer;
+        }
+        .laptop:hover { transform: scale(1.05) translateZ(10px); }
+        .laptop-screen {
+            background: #121212; border: 6px solid #3d3d3d; border-radius: 8px 8px 0 0;
+            width: 100%; height: 85%; display: flex; align-items: center; justify-content: center; overflow: hidden;
+        }
+        .laptop-screen video { width: 100%; height: 100%; object-fit: cover; }
+        .laptop-base { background: #3d3d3d; width: 120%; height: 10%; border-radius: 0 0 10px 10px; }
+
+        /* إطار الصورة */
+        .frame {
+            position: relative; width: 18%; height: 28%;
+            transform: rotateY(-8deg) translateZ(10px);
+            transition: transform 0.3s ease;
+            cursor: pointer;
+            box-shadow: 10px 10px 20px rgba(0,0,0,0.4);
+            border: 8px solid var(--cream);
+            border-bottom: 25px solid var(--cream);
+        }
+        .frame:hover { transform: rotateY(-5deg) scale(1.05) translateZ(20px); }
+        .frame-photo { width: 100%; height: 100%; object-fit: cover; }
+
+        /* الألبوم */
+        .album {
+            position: relative; width: 22%; height: 30%;
+            transform: rotate(5deg) translateZ(25px);
+            transition: transform 0.3s ease;
+            cursor: pointer;
+            box-shadow: -10px 10px 20px rgba(0,0,0,0.4);
+        }
+        .album:hover { transform: rotate(0deg) scale(1.05) translateZ(35px); }
+        .album-book { width: 100%; height: 100%; background: var(--burgundy); border-radius: 4px; display: flex; align-items: center; justify-content: center; color: var(--cream); font-weight: bold; border-right: 15px solid #4a1720; box-shadow: inset 5px 0 10px rgba(0,0,0,0.3); }
+
+        /* تفاعل التكبير (Lightbox) */
+        .lightbox {
+            position: fixed; inset: 0; z-index: 100;
+            background: rgba(0,0,0,0.85);
+            display: flex; align-items: center; justify-content: center;
+            opacity: 0; pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+        .lightbox.active { opacity: 1; pointer-events: auto; }
+        .lightbox img, .lightbox video { max-width: 90vw; max-height: 80vh; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        .close-btn { position: absolute; top: 32px; right: 32px; color: white; font-size: 2rem; cursor: pointer; }
+
+        .album-viewer { display: flex; align-items: center; gap: 20px; }
+        .nav-btn { background: rgba(255,255,255,0.2); border: none; color: white; padding: 10px; cursor: pointer; border-radius: 50%; }
+    </style>
+</head>
+<body>
+
+    <!-- تساقط الورد -->
+    <div class=" petals" id="petals"></div>
+
+    <!-- غلاف البداية -->
+    <div class="intro" id="intro">
+        <h1>سنة جديدة سعيدة، Popousa</h1>
+        <p>مفاجأة مع تصميمي لهذا المكتب الافتراضي المتكامل.</p>
+        <button class="open-btn" id="open-btn">افتح المفاجأة</button>
+    </div>
+
+    <!-- الأضواء العلوية -->
+    <div class="lights" id="lights"></div>
+
+    <!-- المسرح الأساسي -->
+    <div class="stage">
+        <div class="desk-container" id="desk">
+            <div class="desk-surface"></div>
+            <div class="desk-items">
+                <!-- الحاسوب المحمول -->
+                <div class="laptop" id="laptop">
+                    <div class="laptop-screen">
+                        <video loop muted playsinline id="deskVideo">
+                            <source src="IMG_0795.MOV" type="video/mp4">
+                        </video>
+                    </div>
+                    <div class="laptop-base"></div>
+                </div>
+
+                <!-- إطار الصورة الثابتة -->
+                <div class="frame" id="frame">
+                    <img src="IMG_4697.jpeg" alt="ذكرى" class="frame-photo">
+                </div>
+
+                <!-- ألبوم الذكريات -->
+                <div class="album" id="album">
+                    <div class="album-book">
+                        <span>ذكرياتنا</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة العرض المكبر (Lightbox) -->
+    <div class="lightbox" id="lightbox">
+        <span class="close-btn" id="close-btn">&times;</span>
+        <div id="lightbox-content"></div>
+    </div>
+
+    <!-- الصوت الخلفي -->
+    <audio id="bgMusic" src="golden-hour.mp3" loop></audio>
+
+    <script>
+        const petalsContainer = document.getElementById('petals');
+        const lightsContainer = document.getElementById('lights');
+        const intro = document.getElementById('intro');
+        const openBtn = document.getElementById('open-btn');
+        const desk = document.getElementById('desk');
+        const laptop = document.getElementById('laptop');
+        const frame = document.getElementById('frame');
+        const album = document.getElementById('album');
+        const lightbox = document.getElementById('lightbox');
+        const lightboxContent = document.getElementById('lightbox-content');
+        const closeBtn = document.getElementById('close-btn');
+        const bgMusic = document.getElementById('bgMusic');
+        const deskVideo = document.getElementById('deskVideo');
+
+        // تحديث الصور لتطابق الصور المرفوعة لديك
+        const albumPhotos = ['IMG_4697.jpeg', 'IMG_4698.jpeg', 'IMG_4699.jpeg'];
+        let currentAlbumIndex = 0;
+
+        // توليد البتلات والأضواء
+        for (let i = 0; i < 30; i++) {
+            const p = document.createElement('div');
+            p.className = 'petal';
+            p.style.left = Math.random() * 100 + 'vw';
+            p.style.animationDuration = (Math.random() * 5 + 5) + 's';
+            p.style.animationDelay = Math.random() * 5 + 's';
+            p.style.animationName = 'fall';
+            p.style.animationIterationCount = 'infinite';
+            petalsContainer.appendChild(p);
+        }
+
+        for (let i = 0; i < 15; i++) {
+            const b = document.createElement('div');
+            b.className = 'bulb';
+            b.style.left = (i * 7 + 5) + '%';
+            b.style.top = (Math.random() * 10 - 2) + 'px';
+            lightsContainer.appendChild(b);
+        }
+
+        // إخفاء الغلاف وتشغيل الصوت والنظام
+        openBtn.addEventListener('click', () => {
+            intro.classList.add('hidden');
+            bgMusic.play().catch(() => {});
+        });
+
+        // حركة المكتب ثلاثي الأبعاد
+        window.addEventListener('mousemove', (e) => {
+            if (window.innerWidth > 768) {
+                const xAxis = (window.innerWidth / 2 - e.pageX) / 25;
+                const yAxis = (window.innerHeight / 2 - e.pageY) / 25;
+                desk.style.transform = `rotateY(${xAxis}deg) rotateX(${yAxis}deg)`;
+            }
+        });
+
+        // لمس المكتب (للهواتف)
+        window.addEventListener('touchmove', (e) => {
+            const touch = e.touches[0];
+            const xAxis = (window.innerWidth / 2 - touch.pageX) / 20;
+            const yAxis = (window.innerHeight / 2 - touch.pageY) / 20;
+            desk.style.transform = `rotateY(${xAxis}deg) rotateX(${yAxis}deg)`;
+        }, { passive: true });
+
+        // تفاعل الحاسوب (تشغيل الفيديو وخفض الصوت)
+        laptop.addEventListener('click', () => {
+            if (deskVideo.paused) {
+                deskVideo.play();
+                bgMusic.volume = 0.35; // خفض موسيقى الخلفية
+            } else {
+                deskVideo.pause();
+                bgMusic.volume = 1.0;
+            }
+        });
+
+        // تفاعل إطار الصورة
+        frame.addEventListener('click', () => {
+            lightboxContent.innerHTML = `<img src="IMG_4697.jpeg" alt="Frame">`;
+            lightbox.classList.add('active');
+        });
+
+        // تفاعل الألبوم
+        function showAlbumPage() {
+            lightboxContent.innerHTML = `
+                <div class="album-viewer">
+                    <button class="nav-btn" id="prevBtn">&#10095;</button>
+                    <img src="${albumPhotos[currentAlbumIndex]}" alt="Album Photo">
+                    <button class="nav-btn" id="nextBtn">&#10094;</button>
+                </div>
+            `;
+            document.getElementById('prevBtn').addEventListener('click', (e) => {
+                e.stopPropagation();
+                currentAlbumIndex = (currentAlbumIndex - 1 + albumPhotos.length) % albumPhotos.length;
+                showAlbumPage();
+            });
+            document.getElementById('nextBtn').addEventListener('click', (e) => {
+                e.stopPropagation();
+                currentAlbumIndex = (currentAlbumIndex + 1) % albumPhotos.length;
+                showAlbumPage();
+            });
+        }
+
+        album.addEventListener('click', () => {
+            showAlbumPage();
+            lightbox.classList.add('active');
+        });
+
+        closeBtn.addEventListener('click', () => {
+            lightbox.classList.remove('active');
+            lightboxContent.innerHTML = '';
+            if (deskVideo.duration > 0 && !deskVideo.paused) {
+                bgMusic.volume = 0.35;
+            } else {
+                bgMusic.volume = 1.0;
+            }
+        });
+    </script>
+</body>
+</html>
