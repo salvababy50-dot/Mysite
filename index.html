@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Happy New Year, Popousa</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { width: 100vw; height: 100vh; overflow: hidden; background: #1a0f0d; font-family: sans-serif; }
+    #webgl-container { position: fixed; inset: 0; z-index: 1; cursor: grab; }
+    #webgl-container:active { cursor: grabbing; }
+
+    #intro {
+      position: fixed; inset: 0;
+      background: radial-gradient(circle, #f6d8d5 0%, #6e2330 100%);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      color: #fff6ec; z-index: 1000; text-align: center; padding: 20px;
+      transition: opacity 0.6s ease;
+    }
+    #intro h1 { font-size: clamp(2rem, 5vw, 4rem); margin-bottom: 20px; }
+    #intro p { font-size: 1.2rem; margin-bottom: 30px; opacity: 0.9; }
+
+    .open-btn {
+      padding: 20px 50px; border-radius: 999px; border: none;
+      background: #fff6ec; color: #6e2330; font-size: 1.5rem; font-weight: bold;
+      cursor: pointer; box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+      transition: transform 0.2s;
+    }
+    .open-btn:hover { transform: scale(1.05); }
+
+    #album-modal {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.9);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 1002; opacity: 0; pointer-events: none;
+      transition: opacity 0.3s;
+    }
+    #album-modal.active { opacity: 1; pointer-events: auto; }
+
+    .album-content {
+      background: #fff6ec; padding: 40px; border-radius: 24px;
+      max-width: 650px; width: 90%; text-align: center; position: relative; color: #333;
+    }
+    .close-btn { position: absolute; top: 15px; right: 25px; font-size: 2.5rem; cursor: pointer; color: #333; }
+  </style>
+</head>
+<body>
+
+  <div id="intro">
+    <h1>Happy New Year, Popousa</h1>
+    <p>A digital desk built with love, holding our dearest memories.</p>
+    <button class="open-btn" id="openBtn">Open the Surprise</button>
+  </div>
+
+  <div id="webgl-container"></div>
+  <audio id="bgMusic" src="golden-hour.mp3" loop></audio>
+
+  <video id="laptopVideo" src="IMG_0795.MOV" playsinline style="display: none;"></video>
+
+  <!-- الألبوم التفاعلي (باقي الصور) -->
+  <div id="album-modal">
+    <div class="album-content">
+      <span class="close-btn" id="closeAlbumBtn">&times;</span>
+      <h2 style="font-size: 1.8rem; margin-bottom: 10px;">Notre Album Photo</h2>
+      <p style="color: #666; margin-bottom: 20px;">Souvenirs précieux...</p>
+      
+      <!-- الصورتين المتبقيتين -->
+      <div id="album-gallery" style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 20px;">
+        <img src="IMG_4698.jpeg" alt="Souvenir 2" style="width: 100%; border-radius: 12px; height: 220px; object-fit: cover;">
+        <img src="IMG_4699.jpeg" alt="Souvenir 3" style="width: 100%; border-radius: 12px; height: 220px; object-fit: cover;">
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const openBtn = document.getElementById('openBtn');
+    const intro = document.getElementById('intro');
+    const bgMusic = document.getElementById('bgMusic');
+    const laptopVideo = document.getElementById('laptopVideo');
+    let isInitialized = false;
+
+    function unlockExperience() {
+      if (isInitialized) return;
+      isInitialized = true;
+
+      intro.style.opacity = '0';
+      setTimeout(() => { intro.style.display = 'none'; }, 600);
+      
+      bgMusic.volume = 0.3;
+      bgMusic.play().catch(() => {});
+      
+      init3DScene();
+    }
+
+    openBtn.addEventListener('click', unlockExperience);
+
+    function init3DScene() {
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x1a0f0d);
+      scene.fog = new THREE.FogExp2(0x1a0f0d, 0.035);
+
+      const camera = new THREE.PerspectiveCamera(45, window.innerWidth/window.innerHeight, 0.1, 1000);
+      camera.position.set(0, 3.8, 7.5);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      document.getElementById('webgl-container').appendChild(renderer.domElement);
+
+      scene.add(new THREE.AmbientLight(0xffecd5, 0.9));
+      
+      const keyLight = new THREE.DirectionalLight(0xffdfba, 1.8);
+      keyLight.position.set(5, 10, 6);
+      keyLight.castShadow = true;
+      keyLight.shadow.mapSize.width = 2048;
+      keyLight.shadow.mapSize.height = 2048;
+      scene.add(keyLight);
+
+      const fillLight = new THREE.DirectionalLight(0xffaacc, 0.6);
+      fillLight.position.set(-5, 5, -3);
+      scene.add(fillLight);
+
+      const pointLight = new THREE.PointLight(0xffd700, 1.2, 7);
+      pointLight.position.set(0, 2.6, 0.5);
+      scene.add(pointLight);
+
+      const deskGroup = new THREE.Group();
+
+      // الطاولة
+      const top = new THREE.Mesh(
+        new THREE.BoxGeometry(4.6, 0.12, 2.8),
+        new THREE.MeshStandardMaterial({ color: 0x7a5b42, roughness: 0.4, metalness: 0.1 })
+      );
+      top.position.y = 1.5;
+      top.castShadow = true; top.receiveShadow = true;
+      deskGroup.add(top);
+
+      const legMat = new THREE.MeshStandardMaterial({ color: 0x3d2719, roughness: 0.8 });
+      const legGeo = new THREE.CylinderGeometry(0.08, 0.08, 1.5);
+      
+      [
+        [-2.1, 0.75, 1.2], [2.1, 0.75, 1.2],
+        [-2.1, 0.75, -1.2], [2.1, 0.75, -1.2]
+      ].forEach(pos => {
+        const leg = new THREE.Mesh(legGeo, legMat);
+        leg.position.set(...pos);
+        leg.castShadow = true;
+        deskGroup.add(leg);
+      });
+
+      // الحاسوب المحمول (مُعد ليبدأ مغلقاً تماماً)
+      const laptopGroup = new THREE.Group();
+      laptopGroup.position.set(-0.9, 1.56, -0.1);
+      laptopGroup.name = "laptop";
+
+      const base = new THREE.Mesh(
+        new THREE.BoxGeometry(1.3, 0.03, 0.9),
+        new THREE.MeshStandardMaterial({ color: 0x222222, metalness: 0.6, roughness: 0.3 })
+      );
+      base.castShadow = true;
+      laptopGroup.add(base);
+
+      // تفاصيل الكيبورد
+      const keyMat = new THREE.MeshStandardMaterial({ color: 0x333333, roughness: 0.6 });
+      const keyGeo = new THREE.BoxGeometry(0.08, 0.02, 0.05);
+      for (let r = -2; r <= 2; r++) {
+        for (let c = -6; c <= 6; c++) {
+          const key = new THREE.Mesh(keyGeo, keyMat);
+          key.position.set(c * 0.1, 0.025, r * 0.08);
+          laptopGroup.add(key);
+        }
+      }
+
+      // الغطاء والشاشة (يبدأ مغلقاً تماماً فوق الكيبورد)
+      const lidGroup = new THREE.Group();
+      lidGroup.position.set(0, 0.03, -0.44);
+      lidGroup.rotation.x = 0; // مغلق تماماً في البداية
+      
+      const screenFrame = new THREE.Mesh(
+        new THREE.BoxGeometry(1.3, 0.85, 0.03),
+        new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.2 })
+      );
+      screenFrame.position.set(0, 0.42, 0);
+      lidGroup.add(screenFrame);
+
+      const videoTexture = new THREE.VideoTexture(laptopVideo);
+      videoTexture.minFilter = THREE.LinearFilter;
+      videoTexture.magFilter = THREE.LinearFilter;
+
+      const screen = new THREE.Mesh(
+        new THREE.BoxGeometry(1.2, 0.75, 0.02),
+        new THREE.MeshBasicMaterial({ map: videoTexture })
+      );
+      screen.position.set(0, 0.42, 0.015);
+      lidGroup.add(screen);
+
+      laptopGroup.add(lidGroup);
+      deskGroup.add(laptopGroup);
+
+      // كادر الصورة الثابت (IMG_4697.jpeg)
+      const loader = new THREE.TextureLoader();
+      const frameTexture = loader.load('IMG_4697.jpeg');
+      frameTexture.minFilter = THREE.LinearFilter;
+
+      const frameGroup = new THREE.Group();
+      frameGroup.position.set(0.6, 2.05, -0.3);
+      frameGroup.name = "photoFrame";
+
+      const frameRim = new THREE.Mesh(
+        new THREE.BoxGeometry(0.7, 0.9, 0.06),
+        new THREE.MeshStandardMaterial({ color: 0x543625, roughness: 0.5 })
+      );
+      frameGroup.add(frameRim);
+
+      const photoSurface = new THREE.Mesh(
+        new THREE.BoxGeometry(0.6, 0.8, 0.07),
+        new THREE.MeshBasicMaterial({ map: frameTexture })
+      );
+      photoSurface.position.z = 0.01;
+      frameGroup.add(photoSurface);
+      
+      frameGroup.rotation.y = -Math.PI / 12;
+      deskGroup.add(frameGroup);
+
+      // الألبوم الصغير (كتاب/كتيب على الطاولة)
+      const albumGroup = new THREE.Group();
+      albumGroup.position.set(0.3, 1.62, 0.3);
+      albumGroup.name = "albumBook";
+
+      const cover = new THREE.Mesh(
+        new THREE.BoxGeometry(0.5, 0.05, 0.35),
+        new THREE.MeshStandardMaterial({ color: 0x803d3b, roughness: 0.7 })
+      );
+      cover.castShadow = true;
+      albumGroup.add(cover);
+
+      const pages = new THREE.Mesh(
+        new THREE.BoxGeometry(0.48, 0.03, 0.33),
+        new THREE.MeshStandardMaterial({ color: 0xfffcef })
+      );
+      pages.position.y = 0.03;
+      albumGroup.add(pages);
+
+      deskGroup.add(albumGroup);
+
+      // المزهرية والورود
+      const vaseGroup = new THREE.Group();
+      vaseGroup.position.set(1.4, 1.56, 0.2);
+
+      const vase = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.12, 0.18, 0.45, 32),
+        new THREE.MeshPhysicalMaterial({
+          color: 0xfff0ea, transmission: 0.6, opacity: 1, transparent: true, roughness: 0.1, ior: 1.5
+        })
+      );
+      vase.position.y = 0.22;
+      vase.castShadow = true;
+      vaseGroup.add(vase);
+
+      const stemMat = new THREE.MeshStandardMaterial({ color: 0x2e6b3e, roughness: 0.8 });
+      const petalMat = new THREE.MeshStandardMaterial({ color: 0xe63946, roughness: 0.6 });
+
+      for (let i = 0; i < 5; i++) {
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.6), stemMat);
+        stem.rotation.z = (Math.random() - 0.5) * 0.3;
+        stem.rotation.x = (Math.random() - 0.5) * 0.3;
+        stem.position.set(0, 0.5, 0);
+        
+        const bloom = new THREE.Mesh(new THREE.SphereGeometry(0.12, 16, 16), petalMat);
+        bloom.position.set(0, 0.3, 0);
+        stem.add(bloom);
+
+        const stemGroup = new THREE.Group();
+        stemGroup.rotation.y = (i / 5) * Math.PI * 2;
+        stemGroup.add(stem);
+        vaseGroup.add(stemGroup);
+      }
+      deskGroup.add(vaseGroup);
+
+      scene.add(deskGroup);
+
+      // التفاعل والنقر
+      let isLaptopOpen = false;
+      const raycaster = new THREE.Raycaster();
+      const mouse = new THREE.Vector2();
+
+      window.addEventListener('click', (e) => {
+        if (event.target.closest('button') || event.target.closest('.close-btn')) return;
+        
+        mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+        mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+        raycaster.setFromCamera(mouse, camera);
+
+        const intersects = raycaster.intersectObjects(deskGroup.children, true);
+        for (let i = 0; i < intersects.length; i++) {
+          let object = intersects[i].object;
+          while (object.parent && object.parent !== scene) {
+            if (object.name === "laptop") {
+              if (!isLaptopOpen) {
+                // فتح الغطاء
+                lidGroup.rotation.x = -Math.PI / 2.5;
+                
+                // إيقاف الموسيقى وتشغيل الفيديو
+                bgMusic.pause();
+                laptopVideo.play().catch(() => {});
+                isLaptopOpen = true;
+              } else {
+                // إغلاق الغطاء وإيقاف الفيديو وإرجاع الموسيقى
+                lidGroup.rotation.x = 0;
+                laptopVideo.pause();
+                laptopVideo.currentTime = 0;
+                bgMusic.play().catch(() => {});
+                isLaptopOpen = false;
+              }
+              return;
+            }
+            if (object.name === "albumBook") {
+              // فتح مودال الألبوم
+              document.getElementById('album-modal').classList.add('active');
+              return;
+            }
+            object = object.parent;
+          }
+        }
+      });
+
+      // إرجاع الموسيقى تلقائياً عند انتهاء الفيديو
+      laptopVideo.addEventListener('ended', () => {
+        bgMusic.play().catch(() => {});
+      });
+
+      document.getElementById('closeAlbumBtn').addEventListener('click', () => {
+        document.getElementById('album-modal').classList.remove('active');
+      });
+
+      let targetRotationX = 0;
+      let targetRotationY = 0;
+      let isDragging = false;
+      let prevMousePosition = { x: 0, y: 0 };
+
+      window.addEventListener('mousedown', (e) => { isDragging = true; prevMousePosition = { x: e.clientX, y: e.clientY }; });
+      window.addEventListener('touchstart', (e) => { if(e.touches.length === 1) { isDragging = true; prevMousePosition = { x: e.touches[0].clientX, y: e.touches[0].clientY }; }});
+
+      window.addEventListener('mousemove', (e) => {
+        if (!isDragging) return;
+        targetRotationX += (e.clientX - prevMousePosition.x) * 0.005;
+        targetRotationY -= (e.clientY - prevMousePosition.y) * 0.002;
+        prevMousePosition = { x: e.clientX, y: e.clientY };
+      });
+
+      window.addEventListener('touchmove', (e) => {
+        if (!isDragging || e.touches.length !== 1) return;
+        targetRotationX += (e.touches[0].clientX - prevMousePosition.x) * 0.005;
+        targetRotationY -= (e.touches[0].clientY - prevMousePosition.y) * 0.002;
+        prevMousePosition = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+      });
+
+      window.addEventListener('mouseup', () => isDragging = false);
+      window.addEventListener('touchend', () => isDragging = false);
+
+      function animate() {
+        requestAnimationFrame(animate);
+        
+        if (videoTexture) videoTexture.needsUpdate = true;
+
+        camera.position.x = Math.sin(targetRotationX) * 7.5;
+        camera.position.z = Math.cos(targetRotationX) * 7.5;
+        camera.position.y = Math.max(2.2, Math.min(7, 3.8 + targetRotationY * 5));
+        camera.lookAt(0, 1.6, 0);
+        renderer.render(scene, camera);
+      }
+      animate();
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+    }
+  </script>
+</body>
+</html>
