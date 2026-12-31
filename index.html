@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Happy New Year, Popousa</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{height:100vh;height:100dvh;overflow:hidden;background:#1a0f0d;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;user-select:none;-webkit-user-select:none}
+#webgl-container{position:fixed;inset:0}
+canvas{display:block;touch-action:none;cursor:grab}
+#intro,#album-modal{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px}
+#intro{z-index:20;flex-direction:column;color:#fff6ec;background:radial-gradient(circle,#c4586a 0%,#a82e42 45%,#4d1822 100%);transition:opacity .8s,visibility .8s}
+#intro.gone{opacity:0;visibility:hidden}
+#intro h1{font:700 clamp(2.4rem,7vw,4.5rem)/1.15 Georgia,serif;margin-bottom:20px;text-shadow:0 4px 15px rgba(0,0,0,.3)}
+#intro p{font-size:1.2rem;margin-bottom:36px;max-width:600px;line-height:1.5}
+.open-btn{padding:18px 48px;border:0;border-radius:99px;background:#fff6ec;color:#6e2330;font-size:1.3rem;font-weight:700;cursor:pointer;box-shadow:0 15px 35px rgba(0,0,0,.4)}
+#album-modal{z-index:30;background:rgba(0,0,0,.85);opacity:0;visibility:hidden;transition:opacity .4s,visibility .4s}
+#album-modal.active{opacity:1;visibility:visible}
+.album-content{position:relative;width:100%;max-width:750px;max-height:100%;overflow:auto;background:#fff6ec;border-radius:20px;padding:44px 28px 28px;color:#333}
+.album-content h2{font:700 2rem Georgia,serif}
+.close-btn{position:absolute;top:8px;right:16px;border:0;background:none;font-size:2.6rem;color:#555;cursor:pointer}
+.album-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;margin-top:22px}
+.album-gallery img{width:100%;height:340px;object-fit:cover;border:8px solid #fff;box-shadow:0 8px 20px rgba(0,0,0,.2)}
+.hint{position:fixed;bottom:max(18px,env(safe-area-inset-bottom));left:16px;right:16px;text-align:center;color:rgba(255,255,255,.75);font-size:.9rem;pointer-events:none}
+#laptopVideo{position:fixed;width:1px;height:1px;opacity:0;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="webgl-container"></div>
+<div class="hint" id="hint">Click the laptop to play memories, or the album to view photos</div>
+
+<div id="intro">
+  <h1>Happy New Year, Popousa</h1>
+  <p>A digital desk built with love, holding our dearest memories.</p>
+  <button class="open-btn" id="openBtn">Open the Surprise</button>
+</div>
+
+<audio id="bgMusic" src="golden-hour.mp3" loop preload="auto"></audio>
+<video id="laptopVideo" playsinline preload="auto">
+  <source src="IMG_0795.mp4" type="video/mp4">
+  <source src="IMG_0795.MOV">
+</video>
+
+<div id="album-modal">
+  <div class="album-content">
+    <button class="close-btn" id="closeAlbumBtn" aria-label="Close">&times;</button>
+    <h2>Notre Album Photo</h2>
+    <p>Souvenirs précieux...</p>
+    <div class="album-gallery">
+      <img src="IMG_4698.jpeg" alt="Souvenir 1">
+      <img src="IMG_4699.jpeg" alt="Souvenir 2">
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const music = $('bgMusic'), video = $('laptopVideo'), hint = $('hint'), modal = $('album-modal');
+const playMusic = () => music.play().catch(() => {});
+let started = false;
+
+$('openBtn').addEventListener('click', () => {
+  if (started) return;
+  started = true;
+  music.volume = 0.35;
+  playMusic();
+  $('intro').classList.add('gone');
+  init();
+});
+$('closeAlbumBtn').onclick = () => modal.classList.remove('active');
+modal.onclick = e => { if (e.target === modal) modal.classList.remove('active'); };
+
+function init() {
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x1a0f0d);
+  scene.fog = new THREE.FogExp2(0x1a0f0d, 0.03);
+  const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.15;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  $('webgl-container').appendChild(renderer.domElement);
+  const resize = () => {
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+  };
+  addEventListener('resize', resize);
+  resize();
+
+  scene.add(new THREE.HemisphereLight(0xfff0e0, 0x2a1810, 0.7));
+  const sun = new THREE.DirectionalLight(0xffd9ae, 1.6);
+  sun.position.set(4, 8, 5);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4 });
+  sun.shadow.bias = -0.0005;
+  scene.add(sun);
+  const fill = new THREE.DirectionalLight(0xff9fc0, 0.35);
+  fill.position.set(-5, 4, -3);
+  scene.add(fill);
+
+  // Helpers
+  const color = hex => new THREE.Color(hex).convertSRGBToLinear();
+  const mat = (hex, roughness = 0.6, metalness = 0) =>
+    new THREE.MeshStandardMaterial({ color: color(hex), roughness, metalness });
+  const add = (parent, geo, material, x = 0, y = 0, z = 0) => {
+    const m = new THREE.Mesh(geo, material);
+    m.position.set(x, y, z);
+    m.castShadow = m.receiveShadow = true;
+    parent.add(m);
+    return m;
+  };
+  const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+  const plane = (w, h) => new THREE.PlaneGeometry(w, h);
+  const group = (parent, x, y, z) => {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    parent.add(g);
+    return g;
+  };
+  // Rounded slab, sitting on y = 0
+  const slab = (w, d, h, r) => {
+    const s = new THREE.Shape(), x = -w / 2, y = -d / 2;
+    s.moveTo(x + r, y);
+    s.lineTo(-x - r, y); s.quadraticCurveTo(-x, y, -x, y + r);
+    s.lineTo(-x, -y - r); s.quadraticCurveTo(-x, -y, -x - r, -y);
+    s.lineTo(x + r, -y); s.quadraticCurveTo(x, -y, x, -y - r);
+    s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y);
+    return new THREE.ExtrudeGeometry(s, { depth: h, bevelEnabled: false }).rotateX(-Math.PI / 2);
+  };
+  const canvasTexture = (w, h, draw) => {
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    draw(c.getContext('2d'), w, h);
+    const t = new THREE.CanvasTexture(c);
+    t.encoding = THREE.sRGBEncoding;
+    t.anisotropy = 8;
+    return t;
+  };
+
+  // Desk and floor
+  const wood = canvasTexture(1024, 640, (g, w, h) => {
+    g.fillStyle = '#80583a'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 260; i++) {
+      const y = Math.random() * h;
+      g.strokeStyle = `rgba(${i % 2 ? '45,22,8' : '190,140,95'},${Math.random() * 0.25})`;
+      g.lineWidth = 1 + Math.random() * 4;
+      g.beginPath(); g.moveTo(0, y);
+      g.bezierCurveTo(w * 0.3, y + 14, w * 0.6, y - 14, w, y + 6);
+      g.stroke();
+    }
+  });
+  add(scene, box(4.6, 0.15, 2.8), new THREE.MeshStandardMaterial({ map: wood, roughness: 0.45 }), 0, 1.6, 0);
+  const legMat = mat(0x3d2719, 0.7);
+  [[-2.1, 1.2], [2.1, 1.2], [-2.1, -1.2], [2.1, -1.2]].forEach(([x, z]) =>
+    add(scene, new THREE.CylinderGeometry(0.09, 0.06, 1.53, 20), legMat, x, 0.765, z));
+  add(scene, plane(40, 40), mat(0x2b1a15, 0.95)).rotation.x = -Math.PI / 2;
+
+  // Laptop (hinge at the back edge, closed at start)
+  const laptop = group(scene, -0.8, 1.675, 0);
+  const alu = mat(0x9a9ca3, 0.35, 0.65), black = mat(0x17171a, 0.5);
+  add(laptop, slab(1.5, 1, 0.05, 0.07), alu);
+  for (let r = 0; r < 5; r++)
+    for (let c = 0; c < 12; c++)
+      add(laptop, box(0.092, 0.006, 0.08), black, (c - 5.5) * 0.11, 0.053, -0.36 + r * 0.098);
+  add(laptop, slab(0.5, 0.27, 0.002, 0.03), mat(0x7d7f86, 0.3, 0.6), 0, 0.05, 0.31);
+
+  const lid = group(laptop, 0, 0.075, -0.5);
+  lid.rotation.x = Math.PI / 2;
+  add(lid, slab(1.5, 1, 0.035, 0.07).rotateX(Math.PI / 2), alu, 0, 0.5, -0.0175);
+  const flat = opts => new THREE.MeshBasicMaterial({ toneMapped: false, ...opts });
+  add(lid, plane(1.44, 0.93), flat({ color: 0x030304 }), 0, 0.5, 0.019);
+
+  const videoTex = new THREE.VideoTexture(video);
+  videoTex.encoding = THREE.sRGBEncoding;
+  videoTex.minFilter = THREE.LinearFilter;
+  const screen = add(lid, plane(1.38, 0.87), flat({ map: videoTex }), 0, 0.5, 0.021);
+  screen.visible = false;
+  // Keep the video's real proportions (portrait videos are not stretched)
+  const fit = () => {
+    if (!video.videoWidth) return;
+    const a = video.videoWidth / video.videoHeight, s = 1.38 / 0.87;
+    screen.scale.set(Math.min(1, a / s), Math.min(1, s / a), 1);
+  };
+  video.addEventListener('loadedmetadata', fit);
+  fit();
+  const glow = new THREE.PointLight(0xbcd4ff, 0, 2.2);
+  glow.position.set(0, 0.5, 0);
+  laptop.add(glow);
+
+  // Photo frame with stand
+  const frame = group(scene, 0.65, 1.675, -0.55);
+  frame.rotation.y = -0.22;
+  const tilt = group(frame, 0, 0, 0);
+  tilt.rotation.x = -0.14;
+  add(tilt, box(0.78, 0.98, 0.07), mat(0x5a3522, 0.35), 0, 0.49, 0);
+  add(tilt, plane(0.69, 0.89), mat(0xf5efe2, 0.9), 0, 0.49, 0.036);
+  add(frame, box(0.1, 0.62, 0.025), legMat, 0, 0.29, -0.18).rotation.x = 0.35;
+  const photo = new THREE.TextureLoader().load('IMG_4697.jpeg', t => {
+    // Crop to fill instead of stretching
+    const a = t.image.width / t.image.height, s = 0.61 / 0.81;
+    t.repeat.set(Math.min(1, s / a), Math.min(1, a / s));
+    t.offset.set((1 - t.repeat.x) / 2, (1 - t.repeat.y) / 2);
+  });
+  photo.encoding = THREE.sRGBEncoding;
+  photo.minFilter = THREE.LinearFilter;
+  add(tilt, plane(0.61, 0.81), flat({ map: photo }), 0, 0.49, 0.038);
+
+  // Leather album
+  const album = group(scene, 1.2, 1.675, 0.45);
+  album.rotation.y = -0.25;
+  const leather = mat(0x7b2f35, 0.55);
+  add(album, slab(0.85, 0.65, 0.025, 0.03), leather);
+  add(album, slab(0.8, 0.61, 0.08, 0.01), mat(0xf3ead4, 0.9), 0.012, 0.025, 0);
+  add(album, slab(0.85, 0.65, 0.025, 0.03), leather, 0, 0.105, 0);
+  add(album, box(0.045, 0.13, 0.65), leather, -0.42, 0.065, 0);
+  const label = canvasTexture(512, 384, (g, w, h) => {
+    g.fillStyle = '#7b2f35'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = g.fillStyle = '#e4bd72';
+    g.lineWidth = 6; g.strokeRect(24, 24, w - 48, h - 48);
+    g.lineWidth = 2; g.strokeRect(38, 38, w - 76, h - 76);
+    g.textAlign = 'center';
+    g.font = 'italic 56px Georgia, serif';
+    g.fillText('Nos Souvenirs', w / 2, h / 2);
+    g.font = '40px Georgia, serif';
+    g.fillText('♥', w / 2, h / 2 + 70);
+  });
+  add(album, plane(0.77, 0.58), new THREE.MeshStandardMaterial({ map: label, roughness: 0.5 }), 0.01, 0.132, 0)
+    .rotation.x = -Math.PI / 2;
+
+  // Open and close
+  let open = false;
+  function setLaptop(value) {
+    open = value;
+    if (open) {
+      music.pause();
+      video.play().catch(() => { hint.textContent = 'The video could not play on this device'; });
+    } else {
+      video.pause();
+      playMusic();
+    }
+    hint.textContent = open ? 'Click the laptop again to close it'
+                            : 'Click the laptop to play memories, or the album to view photos';
+  }
+  video.addEventListener('ended', () => { video.currentTime = 0; setLaptop(false); });
+
+  // Pointer: a drag turns the view, a short tap clicks
+  const ray = new THREE.Raycaster(), pointer = new THREE.Vector2();
+  const inside = (e, obj) => {
+    pointer.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+    ray.setFromCamera(pointer, camera);
+    return ray.intersectObject(obj, true).length > 0;
+  };
+  let yaw = 0, pitch = 0.34, drag = null;
+  const el = renderer.domElement;
+  el.addEventListener('pointerdown', e => {
+    drag = { x: e.clientX, y: e.clientY, moved: 0 };
+    el.setPointerCapture(e.pointerId);
+  });
+  el.addEventListener('pointermove', e => {
+    if (!drag) {
+      el.style.cursor = inside(e, laptop) || inside(e, album) ? 'pointer' : 'grab';
+      return;
+    }
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    drag.x = e.clientX; drag.y = e.clientY;
+    drag.moved += Math.abs(dx) + Math.abs(dy);
+    yaw = Math.max(-1.2, Math.min(1.2, yaw - dx * 0.005));
+    pitch = Math.max(0.15, Math.min(0.9, pitch + dy * 0.003));
+  });
+  el.addEventListener('pointerup', e => {
+    const tap = drag && drag.moved < 8;
+    drag = null;
+    if (!tap) return;
+    if (inside(e, laptop)) setLaptop(!open);
+    else if (inside(e, album)) modal.classList.add('active');
+  });
+  el.addEventListener('pointercancel', () => { drag = null; });
+
+  // Animation
+  const clock = new THREE.Clock();
+  const target = new THREE.Vector3(), look = new THREE.Vector3(0, 1.9, 0);
+  let dist = 12, angle = 0, height = 0.34;
+  (function animate() {
+    requestAnimationFrame(animate);
+    const dt = Math.min(clock.getDelta(), 0.05);
+    const k = 1 - Math.exp(-4 * dt);
+    lid.rotation.x += ((open ? -0.25 : Math.PI / 2) - lid.rotation.x) * k;
+    screen.visible = lid.rotation.x < 1.1;
+    glow.intensity += ((open ? 0.6 : 0) - glow.intensity) * k;
+
+    // Move closer to the screen while the laptop is open
+    const far = Math.max(6.5, 5.6 / camera.aspect);
+    const near = Math.max(3.2, 2.2 / camera.aspect);
+    dist += ((open ? near : far) - dist) * k;
+    angle += (yaw - angle) * k;
+    height += (pitch - height) * k;
+    look.lerp(open ? target.set(-0.8, 2.2, -0.3) : target.set(0, 1.9, 0), k);
+    camera.position.set(
+      look.x + Math.sin(angle) * Math.cos(height) * dist,
+      look.y + Math.sin(height) * dist,
+      look.z + Math.cos(angle) * Math.cos(height) * dist
+    );
+    camera.lookAt(look);
+    renderer.render(scene, camera);
+  })();
+}
+</script>
+</body>
+</html>
