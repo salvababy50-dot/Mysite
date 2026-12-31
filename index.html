@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مكتبنا الصغير - Memories</title>
+    <style>
+        :root {
+            --cream: #fff6ec;
+            --blush: #f6d8d5;
+            --burgundy: #6e2330;
+            --wood-1: #7b5137;
+            --wood-2: #5b3823;
+            --gold: #d9b166;
+            --ink: #3c241d;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            min-height: 100vh;
+            overflow: hidden;
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+            background: linear-gradient(180deg, #3c2520, #241517);
+            color: var(--ink);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            perspective: 1400px;
+        }
+
+        /* ورد */
+        .petals {
+            position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 30;
+        }
+        .petal { position: absolute; top: -10vh; width: 8px; height: 12px; background: radial-gradient(circle at 30% 30%, #ff8da1, #c84b63); border-radius: 70% 30% 30% 70%; opacity: 0.85; animation: fall linear infinite; }
+        @keyframes fall {
+            0% { transform: translateY(-10vh) rotate(0deg); opacity: 0; }
+            10% { opacity: 0.9; }
+            90% { opacity: 0.85; }
+            100% { transform: translateY(115vh) rotate(540deg); }
+        }
+
+        /* غلاف */
+        .intro {
+            position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px;
+            background: radial-gradient(circle at 50% 30%, #5b3823, #241517); color: var(--cream);
+            transition: opacity 0.9s ease, visibility 0.9s;
+        }
+        .intro.hidden { opacity: 0; visibility: hidden; }
+        .intro h1 { font-size: clamp(2rem, 5vw, 3.2rem); margin-bottom: 12px; }
+        .intro p { max-width: 420px; font-size: 1rem; line-height: 1.7; color: #f6dfd5; margin-bottom: 26px; }
+        .open-btn {
+            padding: 14px 32px; border-radius: 999px; border: 1px solid rgba(255, 232, 214, 0.6);
+            background: linear-gradient(135deg, #a63446, #6e2330); color: #fff8f1; font-size: 1.05rem; cursor: pointer;
+            box-shadow: 0 12px 30px rgba(0,0,0,0.35); transition: transform 0.25s ease;
+        }
+        .open-btn:hover { transform: translateY(-2px); }
+
+        /* ضواو */
+        .lights {
+            position: fixed; top: 16px; left: 0; right: 0; display: flex; justify-content: space-around; pointer-events: none; z-index: 5;
+        }
+        .bulb { width: 12px; height: 12px; border-radius: 50%; background: #ffe7a8; box-shadow: 0 0 14px 5px rgba(255, 221, 148, 0.5); }
+
+        /* مسرح */
+        .stage {
+            width: min(1100px, 96vw); height: min(680px, 90vh); display: flex; align-items: center; justify-content: center; transform-style: preserve-3d;
+        }
+        .desk { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform 0.18s ease-out; }
+        .desk-surface {
+            position: absolute; width: 100%; height: 100%; border-radius: 26px;
+            background: linear-gradient(180deg, #7b5137 0%, #5b3823 85%, #3c241d 100%);
+            box-shadow: 0 24px 60px rgba(0,0,0,0.65), inset 0 2px 0 rgba(255,232,214,0.2);
+            transform: rotateX(14deg);
+        }
+
+        /* محتويات المكتب */
+        .desk-items { position: absolute; inset: 0; pointer-events: none; transform: translateZ(25px); }
+
+        /* لابتوب */
+        .laptop { position: absolute; bottom: 20%; left: 16%; width: 34%; height: 26%; transform-style: preserve-3d; pointer-events: auto; cursor: pointer; }
+        .laptop-screen {
+            background: #121212; border: 8px solid #282828; border-bottom: none; border-radius: 8px 8px 0 0;
+            width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; overflow: hidden;
+        }
+        .laptop-screen video { width: 100%; height: 100%; object-fit: cover; }
+        .laptop-base { background: #3d3d3d; width: 110%; height: 8px; margin-left: -5%; border-radius: 0 0 12px 12px; }
+
+        /* إطار */
+        .frame { position: absolute; bottom: 22%; right: 16%; width: 14%; height: 20%; cursor: pointer; transform: rotateY(-18deg); }
+        .frame-photo { width: 100%; height: 100%; object-fit: cover; border-radius: 4px; box-shadow: 8px 12px 24px rgba(0,0,0,0.4); }
+
+        /* ألبوم */
+        .album { position: absolute; bottom: 15%; right: 38%; width: 16%; height: 12%; cursor: pointer; }
+        .album-book { width: 100%; height: 100%; background: var(--burgundy); border-radius: 4px; display: flex; align-items: center; justify-content: center; color: var(--cream); font-weight: bold; }
+
+        /* تفاصيل إضافية */
+        .mug { position: absolute; bottom: 24%; left: 54%; width: 34px; height: 42px; background: var(--blush); border-radius: 4px; }
+        .candle { position: absolute; bottom: 22%; right: 58%; width: 20px; height: 50px; background: #fff5e6; border-radius: 4px; }
+
+        /* تفاعل */
+        .lightbox {
+            position: fixed; inset: 0; z-index: 100; background: rgba(0,0,0,0.85); display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity 0.3s;
+        }
+        .lightbox.active { opacity: 1; pointer-events: auto; }
+        .lightbox img, .lightbox video { max-width: 90vw; max-height: 80vh; border-radius: 8px; }
+        .close-btn { position: absolute; top: 32px; right: 32px; color: white; font-size: 2rem; cursor: pointer; }
+
+        @media (max-width: 820px) {
+            .desk-surface { transform: rotateX(0deg); border-radius: 0; }
+            .laptop, .frame, .album, .mug, .candle { position: relative; margin: 10px auto; width: 80%; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="petals" id="petals"></div>
+
+    <div class="intro" id="intro">
+        <h1>مكتبنا الصغير</h1>
+        <p>ذكرياتنا الجميلة محفورة هنا على هذا المكتب الافتراضي.</p>
+        <button class="open-btn" id="openBtn">افتح المكتب</button>
+    </div>
+
+    <div class="lights" id="lights"></div>
+
+    <div class="stage">
+        <div class="desk" id="desk">
+            <div class="desk-surface"></div>
+            
+            <div class="desk-items">
+                <div class="laptop" id="laptop">
+                    <div class="laptop-screen">
+                        <video src="IMG_0795.MOV" loop muted playsinline></video>
+                    </div>
+                    <div class="laptop-base"></div>
+                </div>
+
+                <div class="frame" id="frame">
+                    <img src="photo1.jpg" alt="صورة" class="frame-photo">
+                </div>
+
+                <div class="album" id="album">
+                    <div class="album-book">MEMORIES</div>
+                </div>
+
+                <div class="mug"></div>
+                <div class="candle"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="lightbox" id="lightbox">
+        <span class="close-btn" id="closeBtn">&times;</span>
+        <div id="lightboxContent"></div>
+    </div>
+
+    <audio id="bgMusic" src="golden-hour.mp3" loop preload="auto"></audio>
+
+    <script>
+        const petalsContainer = document.getElementById('petals');
+        const lightsContainer = document.getElementById('lights');
+        const intro = document.getElementById('intro');
+        const openBtn = document.getElementById('openBtn');
+        const desk = document.getElementById('desk');
+        const laptop = document.getElementById('laptop');
+        const laptopVideo = laptop.querySelector('video');
+        const frame = document.getElementById('frame');
+        const album = document.getElementById('album');
+        const lightbox = document.getElementById('lightbox');
+        const lightboxContent = document.getElementById('lightboxContent');
+        const closeBtn = document.getElementById('closeBtn');
+        const bgMusic = document.getElementById('bgMusic');
+
+        // إنشاء البتلات والضوء
+        for (let i = 0; i < 30; i++) {
+            const p = document.createElement('div');
+            p.className = 'petal';
+            p.style.left = Math.random() * 100 + 'vw';
+            p.style.animationDuration = (Math.random() * 3 + 4) + 's';
+            p.style.animationDelay = Math.random() * 5 + 's';
+            petalsContainer.appendChild(p);
+        }
+
+        for (let i = 0; i < 15; i++) {
+            const b = document.createElement('div');
+            b.className = 'bulb';
+            lightsContainer.appendChild(b);
+        }
+
+        // فتح المكتب
+        openBtn.addEventListener('click', () => {
+            intro.classList.add('hidden');
+            bgMusic.play().catch(() => {});
+        });
+
+        // حركة الـ 3D
+        window.addEventListener('mousemove', (e) => {
+            const xAxis = (window.innerWidth / 2 - e.pageX) / 40;
+            const yAxis = (window.innerHeight / 2 - e.pageY) / 40;
+            desk.style.transform = `rotateY(${xAxis}deg) rotateX(${yAxis}deg)`;
+        });
+
+        // التفاعل مع عناصر المكتب
+        laptop.addEventListener('click', () => {
+            lightboxContent.innerHTML = `<video src="IMG_0795.MOV" controls autoplay></video>`;
+            lightbox.classList.add('active');
+            laptopVideo.play();
+        });
+
+        frame.addEventListener('click', () => {
+            lightboxContent.innerHTML = `<img src="photo1.jpg" alt="صورة الإطار">`;
+            lightbox.classList.add('active');
+        });
+
+        album.addEventListener('click', () => {
+            // يمكن توسيعها لألبوم متعدد الصفحات
+            lightboxContent.innerHTML = `<img src="photo1.jpg" alt="الألبوم">`;
+            lightbox.classList.add('active');
+        });
+
+        closeBtn.addEventListener('click', () => {
+            lightbox.classList.remove('active');
+            lightboxContent.innerHTML = '';
+        });
+    </script>
+</body>
+</html>
