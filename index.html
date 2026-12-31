@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Bureau 3D - Étape 1 : PC & Vidéo</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    body { margin: 0; overflow: hidden; background: #1a0f0d; font-family: sans-serif; }
+    #webgl-container { position: fixed; inset: 0; z-index: 1; cursor: pointer; }
+    #bgMusic { display: none; }
+    
+    .loading-screen {
+      position: fixed; inset: 0; z-index: 100;
+      background: #4A1525; color: white;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+    }
+    .btn {
+      padding: 15px 35px; border-radius: 50px; border: none;
+      background: white; color: #4A1525; font-size: 1.2rem;
+      font-weight: bold; cursor: pointer; margin-top: 20px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="loading-screen" id="startScreen">
+    <h1>Happy New Year, Popousa</h1>
+    <p>Cliquez pour entrer dans l'univers</p>
+    <button class="btn" id="startBtn">Démarrer</button>
+  </div>
+
+  <div id="webgl-container"></div>
+  <audio id="bgMusic" src="golden-hour.mp3" loop></audio>
+
+  <script>
+    // إنشاء عنصر الفيديو في الذاكرة للتحكم الكامل
+    const video = document.createElement('video');
+    video.src = 'IMG_0795.MOV'; // تأكد أن الاسم يطابق تماماً
+    video.loop = true;
+    video.muted = false;
+    video.playsInline = true;
+    
+    // إنشاء ملمس (Texture) للفيديو لربطه بشاشة الحاسوب
+    const videoTexture = new THREE.VideoTexture(video);
+    videoTexture.minFilter = THREE.LinearFilter;
+    videoTexture.magFilter = THREE.LinearFilter;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x1a0f0d);
+    scene.fog = new THREE.FogExp2(0x1a0f0d, 0.04);
+
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth/window.innerHeight, 0.1, 1000);
+    camera.position.set(0, 3.5, 7);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    document.getElementById('webgl-container').appendChild(renderer.domElement);
+
+    // الإضاءة
+    const ambientLight = new THREE.AmbientLight(0xffedd5, 0.6);
+    scene.add(ambientLight);
+
+    const dirLight = new THREE.DirectionalLight(0xffdfba, 1.5);
+    dirLight.position.set(5, 10, 5);
+    dirLight.castShadow = true;
+    scene.add(dirLight);
+
+    // المكتب
+    const deskGroup = new THREE.Group();
+    const deskGeo = new THREE.BoxGeometry(4.4, 0.1, 2.6);
+    const deskMat = new THREE.MeshStandardMaterial({ color: 0x82654b, roughness: 0.5 });
+    const top = new THREE.Mesh(deskGeo, deskMat);
+    top.castShadow = true;
+    top.receiveShadow = true;
+    deskGroup.add(top);
+    scene.add(deskGroup);
+
+    // الحاسوب المحمول
+    const laptopGroup = new THREE.Group();
+    laptopGroup.position.set(-0.8, 0.05, -0.2);
+
+    // قاعدة الكيبورد
+    const baseGeo = new THREE.BoxGeometry(1.3, 0.02, 0.9);
+    const baseMat = new THREE.MeshStandardMaterial({ color: 0x222222, metalness: 0.5 });
+    const base = new THREE.Mesh(baseGeo, baseMat);
+    base.castShadow = true;
+    laptopGroup.add(base);
+
+    // الغطاء المتحرك (Screen Lid)
+    const lidGroup = new THREE.Group();
+    lidGroup.position.set(0, 0.01, -0.44); // محور الدوران في الخلف
+    
+    const screenGeo = new THREE.BoxGeometry(1.3, 0.85, 0.02);
+    // الشاشة تظهر سوداء في البداية حتى يتم التشغيل
+    const screenMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
+    const screen = new THREE.Mesh(screenGeo, screenMat);
+    screen.position.set(0, 0.42, 0);
+    lidGroup.add(screen);
+
+    lidGroup.rotation.x = -Math.PI / 2.2; // البداية: الغطاء شبه مغلق أو مائل
+    laptopGroup.add(lidGroup);
+    deskGroup.add(laptopGroup);
+
+    // التحكم في التفاعل
+    const bgMusic = document.getElementById('bgMusic');
+    let isPlaying = false;
+    let isClosed = true;
+
+    document.getElementById('startBtn').addEventListener('click', () => {
+      document.getElementById('startScreen').style.display = 'none';
+      bgMusic.volume = 0.3;
+      bgMusic.play().catch(() => {});
+    });
+
+    // تحريك الغطاء وتفعيل الفيديو عند النقر
+    const raycaster = new THREE.Raycaster();
+    const mouse = new THREE.Vector2();
+
+    window.addEventListener('click', (e) => {
+      mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+      mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(mouse, camera);
+
+      const intersects = raycaster.intersectObject(base);
+      if (intersects.length > 0) {
+        if (isClosed) {
+          // فتح البيسي وتشغيل الفيديو
+          lidGroup.rotation.x = -Math.PI / 4; // زاوية الفتح
+          screen.material.map = videoTexture;
+          screen.material.color.set(0xffffff);
+          screen.material.needsUpdate = true;
+
+          video.play().then(() => {
+            bgMusic.volume = 0.05; // خفوت الموسيقى
+            isPlaying = true;
+          }).catch(e => console.log("Auto-play prevented"));
+          
+          isClosed = false;
+        } else {
+          // إغلاق البيسي وتوقيف الفيديو
+          lidGroup.rotation.x = -Math.PI / 2.2;
+          video.pause();
+          bgMusic.volume = 0.3; // استعادة الموسيقى
+          isPlaying = false;
+          isClosed = true;
+        }
+      }
+    });
+
+    function animate() {
+      requestAnimationFrame(animate);
+      if (isPlaying && screen.material.map) {
+        videoTexture.needsUpdate = true;
+      }
+      renderer.render(scene, camera);
+    }
+    animate();
+  </script>
+</body>
+</html>
